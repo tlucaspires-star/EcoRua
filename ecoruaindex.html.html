@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoRua Inteligente – Maquete 3D</title>
+<style>
+:root{--bg:#0e1a12;--fg:#eafbe9;--card:rgba(10,25,15,.82);--ac:#4cd964;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#dff3df;--fg:#10301a;--card:rgba(255,255,255,.88);--ac:#1e9e3a}}
+:root[data-theme="dark"]{--bg:#0e1a12;--fg:#eafbe9;--card:rgba(10,25,15,.82);--ac:#4cd964}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#c{display:block;width:100%;height:100%}
+.ui{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px;pointer-events:none}
+.ui>*{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+button{border:0;border-radius:999px;padding:9px 14px;font-weight:600;font-size:14px;color:#fff;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.t{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;background:var(--card);padding:8px 12px;border-radius:12px;font-size:13px}
+.t b{color:var(--ac)}
+#st{background:var(--card);padding:7px 14px;border-radius:12px;font-size:14px;min-height:20px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="t"><b>EcoRua Inteligente</b><br>Arraste para girar · pinça/scroll para zoom</div>
+<div class="ui">
+  <div class="row">
+    <button style="background:#455" id="rot">Girar: ligado</button>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+const S=new THREE.Scene();
+const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+S.background=new THREE.Color(dark?0x0e1a12:0xdff3df);
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.set(0,6,13);
+const oc=new THREE.OrbitControls(cam,cv);oc.target.set(0,1.5,0);oc.enableDamping=true;oc.autoRotate=true;oc.autoRotateSpeed=.8;oc.maxPolarAngle=Math.PI/2.05;oc.minDistance=5;oc.maxDistance=24;
+S.add(new THREE.HemisphereLight(0xffffff,0x446644,.8));
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(5,10,8);sun.castShadow=true;sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=9;sun.shadow.camera.bottom=-9;S.add(sun);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
+function B(w,h,d,c,x,y,z,p=S,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),o||M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);return {t,c,g}}
+function plane(w,h,t,x,y,z,p=S){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));m.position.set(x,y,z);p.add(m);return m}
+
+// Base da maquete
+B(14,.6,8,0,0,0,0,S,M(0x1b1b1b));
+B(14,.05,2.2,0,0,.62,2.8,S,M(0x2a2a2a));            // rua
+for(let i=-6;i<6;i+=1.6)B(.8,.02,.1,0,i,.66,2.8,S,M(0xffffff));
+for(let i=0;i<4;i++)B(.2,.02,1.5,0,-5.8+i*.3,.66,2.8,S,M(0xffffff)); // faixa
+B(14,.05,1.8,0,0,.62,1.1,S,M(0x9a9a9a));             // calçada
+B(14,.05,3.8,0,0,.62,-1.9,S,M(0x3f9a3a));            // grama
+// Painel de fundo
+const ttl=tex(1024,256,(g,w,h)=>{g.fillStyle='#0b0f0c';g.fillRect(0,0,w,h);g.textAlign='center';g.fillStyle='#fff';g.font='bold 96px sans-serif';g.fillText('EcoRua',300,130);g.fillStyle='#5be36b';g.fillText('Inteligente',700,130);g.fillStyle='#cfe';g.font='38px sans-serif';g.fillText('Uma rua limpa, um planeta melhor.',512,200)});
+B(14,4.2,.2,0x0b0f0c,0,2.7,-3.9);
+plane(10,2.5,ttl.t,0,3.8,-3.78);
+const bn=tex(512,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#1b7a2a';g.font='bold 54px sans-serif';g.textAlign='center';g.fillText('Maquete interativa',256,80)});
+// Moldura inferior
+B(14.1,.4,.1,0x0b0f0c,0,.3,4.02);
+
+// Quiosque
+const K=new THREE.Group();K.position.set(0,.65,-.1);S.add(K);
+B(5.4,1.5,1.6,0xa8adb2,0,.75,0,K,M(0xa8adb2,{metalness:.5,roughness:.4}));
+B(5.5,.08,1.7,0x39ff6a,0,1.52,0,K,new THREE.MeshBasicMaterial({color:0x39ff6a}));
+const sol=B(4,.08,1.5,0x1a3d9e,0,2.0,0,K,M(0x1a3d9e,{metalness:.7,roughness:.25}));sol.rotation.x=-.25;
+B(4,.3,.05,0,0,1.7,.55,K,M(0x888888));
+const nm=tex(512,96,(g,w,h)=>{g.fillStyle='#0b1a10';g.fillRect(0,0,w,h);g.strokeStyle='#39ff6a';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#bfffcf';g.font='bold 48px sans-serif';g.textAlign='center';g.fillText('EcoRua Inteligente',w/2,64)});
+plane(2.8,.52,nm.t,0,1.35,.82,K);
+// Lixeiras
+const cols=[0x1e5fd6,0xcc2a2a,0x2a9a2f,0xe0b010],names=['Papel','Plástico','Vidro','Metal'];
+const lids=[];
+cols.forEach((c,i)=>{
+ const x=-1.35+i*.9;
+ B(.78,1.05,.1,c,x,.55,.85,K);B(.78,1.05,.1,c,x,.55,.45,K);B(.1,1.05,.5,c,x-.34,.55,.65,K);B(.1,1.05,.5,c,x+.34,.55,.65,K);
+ const pv=new THREE.Group();pv.position.set(x,1.08,.45);K.add(pv);
+ B(.78,.07,.5,c,0,0,.2,pv,M(c,{emissive:c,emissiveIntensity:.25}));lids.push(pv);
+ const lt=tex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.font='bold 120px sans-serif';g.textAlign='center';g.fillText('♻',128,130);g.font='bold 44px sans-serif';g.fillText(names[i],128,220)});
+ plane(.7,.7,lt.t,x,.55,.915,K);
+});
+// Tela lateral
+const scr=tex(256,512,()=>{});
+function drawScr(a,b){const g=scr.g;g.fillStyle='#08140c';g.fillRect(0,0,256,512);g.strokeStyle='#39ff6a';g.lineWidth=8;g.strokeRect(4,4,248,504);g.fillStyle='#39ff6a';g.textAlign='center';g.font='110px sans-serif';g.fillText('🌿',128,150);g.fillStyle='#fff';g.font='bold 32px sans-serif';
+ a.split('\n').forEach((l,i)=>g.fillText(l,128,240+i*38));g.fillStyle='#39ff6a';g.fillRect(30,420,b*196,30);g.strokeRect(30,420,196,30);scr.t.needsUpdate=true}
+drawScr('Separando\npara um\nmundo melhor!',.5);
+B(1.0,1.5,.12,0x0a0a0a,-3.2,1.4,.4,S,M(0x222222));
+plane(.9,1.4,scr.t,-3.2,1.4,.47);
+
+// Poste
+B(.1,2.6,.1,0xaaaaaa,-4.4,1.95,.3,S,M(0xaaaaaa,{metalness:.6}));
+B(.6,.1,.18,0xdddddd,-4.15,3.25,.3,S,new THREE.MeshBasicMaterial({color:0xfffbe0}));
+const pl=new THREE.PointLight(0xfff2c0,.8,6);pl.position.set(-4.15,3.1,.3);S.add(pl);
+// Banco
+B(1.2,.08,.4,0x9a6a3a,-5.1,.95,-.4);B(1.2,.5,.06,0x9a6a3a,-5.1,1.3,-.6);
+[-.5,.5].forEach(d=>B(.07,.35,.35,0x333333,-5.1+d,.78,-.4));
+// Árvores e arbustos
+function tree(x,z,s){const g=new THREE.Group();g.position.set(x,.65,z);g.scale.setScalar(s);S.add(g);
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,1.5,10),M(0x7a4a22));t.position.y=.75;t.castShadow=true;g.add(t);
+ [[0,2.1,0,.9],[.5,1.8,.2,.6],[-.5,1.9,-.1,.6],[0,2.7,0,.55]].forEach(a=>{const m=new THREE.Mesh(new THREE.SphereGeometry(a[3],16,12),M(0x2f8f2a,{roughness:.9}));m.position.set(a[0],a[1],a[2]);m.castShadow=true;g.add(m)})}
+tree(-5.7,-1.4,1.1);tree(5.6,-1.4,1.0);tree(-3.4,-2.6,.7);tree(3.6,-2.8,.8);
+[[-4.2,-1],[-5.9,.4],[5.9,.5],[4.6,-1.2],[2.8,-1.5]].forEach(p=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),M(0x3aa832,{roughness:.9}));m.position.set(p[0],.85,p[1]);S.add(m)});
+
+// Caminhão
+const T=new THREE.Group();T.position.set(5,.9,2.8);S.add(T);
+const tb=M(0xd8dde0,{metalness:.3,roughness:.4});
+B(1.9,.8,.9,0,.35,.4,0,T,tb);                       // carroceria
+B(.8,.6,.88,0,-1.15,.3,0,T,tb);                     // cabine
+B(.05,.4,.7,0,-1.57,.55,0,T,M(0x223344,{metalness:.8,roughness:.1}));
+B(1.9,.05,.92,0,.35,.8,0,T,new THREE.MeshBasicMaterial({color:0x39ff6a}));
+B(.05,.1,.5,0,-1.58,.15,0,T,new THREE.MeshBasicMaterial({color:0xaaf4ff}));
+const rl=tex(128,128,(g)=>{g.fillStyle='#1f8f33';g.font='bold 110px sans-serif';g.textAlign='center';g.fillText('♻',64,100)});
+[.46,-.46].forEach(z=>{const p=plane(.7,.7,rl.t,.4,.4,z);T.add(p);S.remove(p);p.position.set(.4,.4,z*1.0);if(z<0)p.rotation.y=Math.PI});
+[[-1.2,.46],[-1.2,-.46],[.9,.46],[.9,-.46]].forEach(a=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.18,18),M(0x111111));w.rotation.x=Math.PI/2;w.position.set(a[0],-.05,a[1]);T.add(w);
+ const r=new THREE.Mesh(new THREE.TorusGeometry(.28,.03,8,24),new THREE.MeshBasicMaterial({color:0x39ff6a}));r.position.set(a[0],-.05,a[1]>0?.1+a[1]:a[1]-.1);r.position.z=a[1]*1.2;T.add(r)});
+let heading=Math.PI,dir=-1;
+
+// Interação
+const st=document.getElementById('st');let open=-1,ot=0;
+function use(i){open=i;ot=0;st.textContent='Sensor identificou: '+names[i]+' ✔ separando automaticamente…';drawScr('Identificado:\n'+names[i]+'!\nEnviando p/\nreciclagem',1)}
+document.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>use(+b.dataset.i));
+document.getElementById('rot').onclick=e=>{oc.autoRotate=!oc.autoRotate;e.target.textContent='Girar: '+(oc.autoRotate?'ligado':'desligado')};
+function rs(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;if(w<h)cam.position.setLength(20);cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+
+const clk=new THREE.Clock();
+(function loop(){requestAnimationFrame(loop);const t=clk.getElapsedTime(),dt=clk.getDelta();
+ T.position.x+=dir*.012;if(T.position.x<-5.2)dir=1;if(T.position.x>5.2)dir=-1;
+ const th=dir<0?Math.PI:0;heading+=(th-heading)*.06;T.rotation.y=heading;T.position.y=.9+Math.sin(t*10)*.005;
+ lids.forEach((l,i)=>{const tg=(i===open&&ot<2.2)?-1.3:0;l.rotation.x+=(tg-l.rotation.x)*.12});
+ if(open>=0){ot+=.016;if(ot>3.2){open=-1;drawScr('Separando\npara um\nmundo melhor!',.5);st.textContent='Toque em um material para simular a lixeira.'}}
+ oc.update();R.render(S,cam)})();
+</script>
+</body>
+</html>
